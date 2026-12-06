@@ -1,6 +1,7 @@
 package itmo.is.lab1.api.security;
 
 import itmo.is.lab1.dto.response.ApiError;
+import itmo.is.lab1.model.AuthenticatedUser;
 import itmo.is.lab1.model.UserRole;
 import itmo.is.lab1.service.AuthService;
 import jakarta.annotation.Priority;
@@ -33,7 +34,7 @@ public class AuthenticationFilter implements ContainerRequestFilter {
 
         String rawToken = BearerTokens.fromHeader(
                 requestContext.getHeaderString(HttpHeaders.AUTHORIZATION));
-        AuthService.AuthenticatedUser user = authService.authenticate(rawToken)
+        AuthenticatedUser user = authService.authenticate(rawToken)
                 .orElse(null);
         if (user == null) {
             log.warning("Authentication rejected: missing or invalid token");

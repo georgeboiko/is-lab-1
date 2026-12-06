@@ -1,7 +1,9 @@
 package itmo.is.lab1.persistence;
 
+import itmo.is.lab1.persistence.cache.CacheInvalidation;
 import jakarta.annotation.Resource;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceException;
@@ -27,13 +29,20 @@ public class TransactionIsolation {
     @Resource
     private TransactionSynchronizationRegistry transactionRegistry;
 
+    @Inject
+    private CacheInvalidation cacheInvalidation;
+
     @Transactional(Transactional.TxType.MANDATORY)
     public void serializable() {
-        if (transactionRegistry.getResource(PERSISTENCE_UNIT_KEY) == Unit.DEFAULT) {
+        Object unit = transactionRegistry.getResource(PERSISTENCE_UNIT_KEY);
+        if (unit == Unit.DEFAULT) {
             throw new PersistenceException(
                     "Cannot switch persistence units after database access in the current transaction");
         }
-        transactionRegistry.putResource(PERSISTENCE_UNIT_KEY, Unit.SERIALIZABLE);
+        if (unit == null) {
+            transactionRegistry.putResource(PERSISTENCE_UNIT_KEY, Unit.SERIALIZABLE);
+            cacheInvalidation.evictAllAfterCommit();
+        }
     }
 
     public EntityManager entityManager() {

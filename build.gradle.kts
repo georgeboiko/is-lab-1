@@ -17,6 +17,11 @@ val glassfishJdbcLibs = configurations.create("glassfishJdbcLibs")
 
 dependencies {
     compileOnly("jakarta.platform:jakarta.jakartaee-web-api:10.0.0")
+    compileOnly("org.eclipse.persistence:org.eclipse.persistence.core:4.0.5")
+    compileOnly("org.infinispan:infinispan-component-annotations:16.3.2")
+    implementation("org.infinispan:infinispan-core:16.3.2") {
+        exclude(group = "jakarta.transaction", module = "jakarta.transaction-api")
+    }
     implementation("org.mindrot:jbcrypt:0.4")
     compileOnly("org.projectlombok:lombok:1.18.48")
     annotationProcessor("org.projectlombok:lombok:1.18.48")

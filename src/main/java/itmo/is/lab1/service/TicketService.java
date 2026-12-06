@@ -1,6 +1,7 @@
 package itmo.is.lab1.service;
 
 import itmo.is.lab1.persistence.TransactionIsolation;
+import itmo.is.lab1.persistence.cache.CacheInvalidation;
 import itmo.is.lab1.dto.request.CoordinatesRequest;
 import itmo.is.lab1.dto.request.TicketRequest;
 import itmo.is.lab1.model.Coordinates;
@@ -42,6 +43,9 @@ public class TicketService {
 
     @Inject
     private VenueRepository venueRepository;
+
+    @Inject
+    private CacheInvalidation cacheInvalidation;
 
     @Transactional
     public TicketReadModel create(@Valid @NotNull TicketRequest input) {
@@ -115,8 +119,10 @@ public class TicketService {
             throw new IllegalArgumentException("Sale amount must be greater than zero");
         }
         requirePerson(personId);
-        return ticketRepository.sell(ticketId, amount, personId)
+        TicketReadModel ticket = ticketRepository.sell(ticketId, amount, personId)
                 .orElseThrow(() -> ticketNotFound(ticketId));
+        cacheInvalidation.evictAfterCommit(Ticket.class, ticketId);
+        return ticket;
     }
 
     @Transactional

@@ -2,6 +2,7 @@ package itmo.is.lab1.service;
 
 import itmo.is.lab1.dto.request.CredentialsRequest;
 import itmo.is.lab1.model.AuthToken;
+import itmo.is.lab1.model.AuthenticatedUser;
 import itmo.is.lab1.model.UserAccount;
 import itmo.is.lab1.model.UserRole;
 import itmo.is.lab1.repository.AuthRepository;
@@ -72,11 +73,7 @@ public class AuthService {
         if (rawToken == null || rawToken.isBlank()) {
             return Optional.empty();
         }
-        return authRepository.findValidToken(hashToken(rawToken), now())
-                .map(token -> new AuthenticatedUser(
-                        token.getUser().getId(),
-                        token.getUser().getUsername(),
-                        token.getUser().getRole()));
+        return authRepository.findValidTokenOwner(hashToken(rawToken), now());
     }
 
     @Transactional
@@ -128,6 +125,4 @@ public class AuthService {
             String username,
             UserRole role
     ) {}
-
-    public record AuthenticatedUser(Long id, String username, UserRole role) {}
 }

@@ -7,8 +7,9 @@
     <persistence-unit name="lab1" transaction-type="JTA">
         <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
         <jta-data-source>jdbc/lab1</jta-data-source>
-        <shared-cache-mode>NONE</shared-cache-mode>
+        <shared-cache-mode>ALL</shared-cache-mode>
         <properties>
+            <property name="eclipselink.session.customizer" value="itmo.is.lab1.persistence.cache.InfinispanCacheCustomizer"/>
             <property name="eclipselink.logging.parameters" value="false"/>
         </properties>
     </persistence-unit>
