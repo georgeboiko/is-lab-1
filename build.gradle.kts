@@ -23,6 +23,12 @@ dependencies {
         exclude(group = "jakarta.transaction", module = "jakarta.transaction-api")
     }
     implementation("org.mindrot:jbcrypt:0.4")
+    implementation(platform("software.amazon.awssdk:bom:2.42.37"))
+    implementation("software.amazon.awssdk:s3") {
+        exclude(group = "software.amazon.awssdk", module = "apache-client")
+        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
+    }
+    implementation("software.amazon.awssdk:url-connection-client")
     compileOnly("org.projectlombok:lombok:1.18.48")
     annotationProcessor("org.projectlombok:lombok:1.18.48")
 

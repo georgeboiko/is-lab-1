@@ -8,11 +8,13 @@ import itmo.is.lab1.dto.request.TicketImportRequest;
 import itmo.is.lab1.dto.request.TicketRequest;
 import itmo.is.lab1.dto.request.VenueRequest;
 import itmo.is.lab1.model.Event;
+import itmo.is.lab1.model.ImportOperation;
 import itmo.is.lab1.model.Person;
 import itmo.is.lab1.model.TicketReadModel;
 import itmo.is.lab1.model.Venue;
 import itmo.is.lab1.service.error.TicketImportException;
 import itmo.is.lab1.service.error.UniquenessViolationException;
+import itmo.is.lab1.service.storage.ImportFileStorage;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -49,9 +51,16 @@ public class TicketImportService {
     @Inject
     private ImportHistoryService historyService;
 
+    @Inject
+    private ImportFileStorage fileStorage;
+
     @Transactional(value = Transactional.TxType.REQUIRES_NEW, rollbackOn = Exception.class)
-    public ImportResult importTickets(long operationId, @Valid @NotNull TicketImportRequest input) {
+    public ImportResult importTickets(long operationId, @Valid @NotNull TicketImportRequest input,
+                                      byte[] fileBytes) {
         transactionIsolation.serializable();
+        ImportOperation operation = historyService.lockPrepared(operationId);
+        fileStorage.put(operation.getFileKey(), fileBytes);
+
         ImportContext context = new ImportContext();
         for (int i = 0; i < input.tickets().size(); ++i) {
             TicketImportItem item = input.tickets().get(i);
@@ -71,7 +80,7 @@ public class TicketImportService {
             context.ticketIds.add(ticket.id());
         }
 
-        historyService.complete(operationId, context.ticketIds.size());
+        operation.complete(context.ticketIds.size());
         return new ImportResult(context.ticketIds, context.createdVenueIds,
                 context.createdEventIds, context.createdPersonIds);
     }

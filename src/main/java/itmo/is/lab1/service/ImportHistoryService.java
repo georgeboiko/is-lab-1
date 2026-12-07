@@ -5,12 +5,17 @@ import itmo.is.lab1.model.ImportStatus;
 import itmo.is.lab1.model.Page;
 import itmo.is.lab1.model.UserAccount;
 import itmo.is.lab1.model.UserRole;
+import itmo.is.lab1.persistence.cache.CacheInvalidation;
 import itmo.is.lab1.repository.AuthRepository;
 import itmo.is.lab1.repository.ImportOperationRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
 
 @ApplicationScoped
 public class ImportHistoryService {
@@ -21,6 +26,9 @@ public class ImportHistoryService {
     @Inject
     private AuthRepository authRepository;
 
+    @Inject
+    private CacheInvalidation cacheInvalidation;
+
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     public long start(long userId) {
         ImportOperation operation = new ImportOperation(requireUser(userId));
@@ -28,17 +36,44 @@ public class ImportHistoryService {
         return operation.getId();
     }
 
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public void prepareFile(long operationId, String fileName, String fileKey) {
+        lockOperation(operationId).prepareFile(fileName, fileKey);
+    }
+
     @Transactional(Transactional.TxType.MANDATORY)
-    public void complete(long operationId, int addedCount) {
-        requireOperation(operationId).complete(addedCount);
+    public ImportOperation lockPrepared(long operationId) {
+        ImportOperation operation = lockOperation(operationId);
+        if (operation.getStatus() != ImportStatus.RUNNING || operation.getFileKey() == null) {
+            throw new IllegalStateException("The import operation is no longer prepared to run");
+        }
+        return operation;
     }
 
     @Transactional(Transactional.TxType.REQUIRES_NEW)
-    public void fail(long operationId, String message) {
-        ImportOperation operation = requireOperation(operationId);
+    public boolean fail(long operationId, String message) {
+        ImportOperation operation = lockOperation(operationId);
         if (operation.getStatus() == ImportStatus.RUNNING) {
             operation.fail(message);
         }
+        return operation.getStatus() == ImportStatus.FAILED && operation.getFileKey() != null;
+    }
+
+    @Transactional
+    public List<Long> findPendingRecovery(OffsetDateTime cutoff, long afterId, int limit) {
+        return repository.findPendingRecovery(cutoff, afterId, limit);
+    }
+
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public void abortStale(long id, OffsetDateTime cutoff) {
+        if (repository.abortStale(id, cutoff)) {
+            cacheInvalidation.evictAfterCommit(ImportOperation.class, id);
+        }
+    }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public Optional<ImportOperation> lockAbortedWithFile(long id) {
+        return repository.findAbortedFileForUpdate(id);
     }
 
     @Transactional
@@ -68,8 +103,8 @@ public class ImportHistoryService {
                 .orElseThrow(() -> new SecurityException("Authenticated user was not found"));
     }
 
-    private ImportOperation requireOperation(long operationId) {
-        return repository.findById(operationId)
+    private ImportOperation lockOperation(long operationId) {
+        return repository.findForUpdate(operationId)
                 .orElseThrow(() -> operationNotFound(operationId));
     }
 

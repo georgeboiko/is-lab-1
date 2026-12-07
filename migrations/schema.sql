@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS import_operations (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     finished_at TIMESTAMP WITH TIME ZONE,
     error_message TEXT,
+    file_name TEXT,
+    file_key TEXT,
 
     CONSTRAINT import_operations_user_fk FOREIGN KEY (user_id)
         REFERENCES app_users (id),
@@ -43,6 +45,10 @@ CREATE TABLE IF NOT EXISTS import_operations (
             AND error_message IS NOT NULL)
     )
 );
+
+CREATE INDEX IF NOT EXISTS import_operations_pending_recovery_idx
+    ON import_operations (id)
+    WHERE status = 'RUNNING' OR (status = 'FAILED' AND file_key IS NOT NULL);
 
 CREATE TABLE IF NOT EXISTS venues (
     id BIGSERIAL PRIMARY KEY,

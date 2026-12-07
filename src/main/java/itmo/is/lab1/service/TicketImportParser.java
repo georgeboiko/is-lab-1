@@ -42,7 +42,7 @@ public class TicketImportParser {
     @Inject
     private Validator validator;
 
-    public TicketImportRequest parse(InputStream input) throws IOException {
+    public ParsedUpload parse(InputStream input) throws IOException {
         byte[] content = input.readNBytes(MAX_FILE_BYTES + 1);
         if (content.length > MAX_FILE_BYTES) {
             throw TicketImportException.invalid("file", "Maximum file size is 5 MiB");
@@ -57,7 +57,7 @@ public class TicketImportParser {
             if (parser.hasNext()) {
                 throw TicketImportException.invalid("file", "Expected a single JSON document");
             }
-            return readDocument(document);
+            return new ParsedUpload(readDocument(document), content);
         } catch (JsonParsingException exception) {
             throw TicketImportException.invalid("file",
                     "Invalid JSON at line " + exception.getLocation().getLineNumber()
@@ -66,6 +66,8 @@ public class TicketImportParser {
             throw TicketImportException.invalid("file", "A JSON number is out of range");
         }
     }
+
+    public record ParsedUpload(TicketImportRequest request, byte[] bytes) {}
 
     private TicketImportRequest readDocument(JsonValue document) {
         JsonObject root = object(document, "file");

@@ -1,6 +1,7 @@
 package itmo.is.lab1.api.error;
 
 import itmo.is.lab1.dto.response.ApiError;
+import itmo.is.lab1.service.storage.ImportFileStorageException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.SystemException;
 import jakarta.transaction.TransactionalException;
@@ -35,6 +36,13 @@ public class ServerExceptionMapper implements ExceptionMapper<Exception> {
         }
 
         for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ImportFileStorageException storageException) {
+                log.log(Level.WARNING, "Import file storage request failed", storageException);
+                return Response.status(Response.Status.SERVICE_UNAVAILABLE)
+                        .type(MediaType.APPLICATION_JSON)
+                        .entity(new ApiError(storageException.getMessage()))
+                        .build();
+            }
             if (cause instanceof WebApplicationException webException) {
                 if (webException.getResponse().getStatus() >= 500) {
                     log.log(Level.SEVERE, "Request failed", exception);

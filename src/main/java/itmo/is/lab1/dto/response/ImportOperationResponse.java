@@ -13,7 +13,8 @@ public record ImportOperationResponse(
         Integer addedCount,
         OffsetDateTime createdAt,
         OffsetDateTime finishedAt,
-        String errorMessage
+        String errorMessage,
+        String fileName
 ) {
     public static ImportOperationResponse from(ImportOperation operation) {
         UserAccount user = operation.getUser();
@@ -21,6 +22,7 @@ public record ImportOperationResponse(
                 operation.getId(), operation.getStatus(),
                 new UserResponse(user.getId(), user.getUsername(), user.getRole()),
                 operation.getStatus() == ImportStatus.SUCCESS ? operation.getAddedCount() : null,
-                operation.getCreatedAt(), operation.getFinishedAt(), operation.getErrorMessage());
+                operation.getCreatedAt(), operation.getFinishedAt(), operation.getErrorMessage(),
+                operation.getStatus() == ImportStatus.SUCCESS ? operation.getFileName() : null);
     }
 }
