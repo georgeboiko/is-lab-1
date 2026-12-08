@@ -1,9 +1,11 @@
 package itmo.is.lab1.service;
 
-import jakarta.ejb.Schedule;
-import jakarta.ejb.Singleton;
-import jakarta.ejb.TransactionAttribute;
-import jakarta.ejb.TransactionAttributeType;
+import jakarta.annotation.PreDestroy;
+import jakarta.annotation.Resource;
+import jakarta.enterprise.concurrent.ManagedScheduledExecutorService;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.context.Initialized;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import lombok.extern.java.Log;
 
@@ -11,12 +13,15 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 @Log
-@Singleton
+@ApplicationScoped
 public class ImportRecoveryScheduler {
 
+    private static final int RECOVERY_INTERVAL_SECONDS = 15;
     private static final int BATCH_SIZE = 16;
     private static final long PASS_BUDGET_NANOS = Duration.ofSeconds(10).toNanos();
 
@@ -26,22 +31,38 @@ public class ImportRecoveryScheduler {
     @Inject
     private ImportRecovery recovery;
 
+    @Resource(lookup = "java:comp/DefaultManagedScheduledExecutorService")
+    private ManagedScheduledExecutorService scheduler;
+
     private final int staleSeconds = staleSeconds();
+    private ScheduledFuture<?> recoveryTask;
     private long afterId;
 
-    @Schedule(hour = "*", minute = "*", second = "*/15", persistent = false)
-    @TransactionAttribute(TransactionAttributeType.NOT_SUPPORTED)
-    public void recover() {
+    void start(@Observes @Initialized(ApplicationScoped.class) Object event) {
+        recoveryTask = scheduler.scheduleWithFixedDelay(this::recover,
+                RECOVERY_INTERVAL_SECONDS, RECOVERY_INTERVAL_SECONDS, TimeUnit.SECONDS);
+    }
+
+    @PreDestroy
+    void stop() {
+        if (recoveryTask != null) {
+            recoveryTask.cancel(false);
+        }
+    }
+
+    private void recover() {
+        try {
+            recoverPending();
+        } catch (RuntimeException exception) {
+            log.warning("Import recovery will retry after a failed pass");
+            log.log(Level.FINE, "Import recovery pass failed", exception);
+        }
+    }
+
+    private void recoverPending() {
         long start = System.nanoTime();
         OffsetDateTime cutoff = OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(staleSeconds);
-        List<Long> pending;
-        try {
-            pending = historyService.findPendingRecovery(cutoff, afterId, BATCH_SIZE);
-        } catch (RuntimeException exception) {
-            log.warning("Could not read the import recovery queue. Recovery will retry");
-            log.log(Level.FINE, "Import recovery queue read failed", exception);
-            return;
-        }
+        List<Long> pending = historyService.findPendingRecovery(cutoff, afterId, BATCH_SIZE);
 
         int attempted = 0;
         int failed = 0;
