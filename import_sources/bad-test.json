@@ -1,0 +1,39 @@
+{
+  "tickets": [
+    {
+      "name": "lr3-db-outage-1",
+      "coordinates": {
+        "x": 123,
+        "y": 123
+      },
+      "price": 1500,
+      "type": "USUAL",
+      "discount": 5,
+      "number": 1,
+      "venue": {
+        "name": "test",
+        "capacity": 500,
+        "type": "THEATRE"
+      },
+      "event": {
+        "name": "test",
+        "date": "2026-11-15T19:00:00",
+        "minAge": 18,
+        "ticketsCount": 500,
+        "description": "Спектакль"
+      },
+      "person": {
+        "eyeColor": "BROWN",
+        "hairColor": "BROWN",
+        "height": 180,
+        "nationality": "FRANCE",
+        "location": {
+          "x": 10.5,
+          "y": 20,
+          "z": 0,
+          "name": "Санкт-Петербург"
+        }
+      }
+    }
+  ]
+}

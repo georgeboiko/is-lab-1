@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 set -a
 source "${1:-.env.local}"
@@ -28,6 +28,10 @@ fi
 "$ASADMIN" stop-domain --domaindir "$DOMAINS_DIR" "$DOMAIN" 2>/dev/null || true
 cp "${postgres_jars[0]}" "${druid_jars[0]}" "$DOMAIN_LIB/"
 "$ASADMIN" start-domain --domaindir "$DOMAINS_DIR" "$DOMAIN"
+
+if [[ -n "${L2_CACHE_LOG_LEVEL:-}" ]]; then
+    "$ASADMIN" set-log-levels "itmo.is.lab1.persistence.cache.statistics=$L2_CACHE_LOG_LEVEL"
+fi
 
 "$ASADMIN" undeploy lab1 2>/dev/null || true
 "$ASADMIN" delete-jdbc-resource jdbc/lab1Serializable 2>/dev/null || true
@@ -76,3 +80,4 @@ create_druid_resource Lab1SerializablePool jdbc/lab1Serializable serializable 8
 "$ASADMIN" deploy --name lab1 --contextroot /lab1 build/libs/lab1.war
 
 echo "Application API path: /lab1/api"
+echo "GlassFish log: $DOMAINS_DIR/$DOMAIN/logs/server.log"

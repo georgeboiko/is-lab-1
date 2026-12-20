@@ -8,6 +8,7 @@ DROP FUNCTION IF EXISTS find_tickets_by_name_prefix(TEXT);
 DROP FUNCTION IF EXISTS get_ticket_with_max_id();
 
 DROP TABLE IF EXISTS tickets;
+DROP FUNCTION IF EXISTS lr3_demo_pause();
 DROP TABLE IF EXISTS locations;
 DROP TABLE IF EXISTS persons;
 DROP TABLE IF EXISTS events;
