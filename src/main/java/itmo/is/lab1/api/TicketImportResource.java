@@ -2,6 +2,7 @@ package itmo.is.lab1.api;
 
 import itmo.is.lab1.api.security.UserPrincipal;
 import itmo.is.lab1.dto.response.TicketImportResponse;
+import itmo.is.lab1.persistence.SerializationFailure;
 import itmo.is.lab1.service.ImportHistoryService;
 import itmo.is.lab1.service.ImportRecovery;
 import itmo.is.lab1.service.TicketImportParser;
@@ -74,11 +75,14 @@ public class TicketImportResource {
                     + ", tickets=" + upload.request().tickets().size());
             String fileKey = "imports/" + operationId + "-" + UUID.randomUUID();
             historyService.prepareFile(operationId, fileName(file), fileKey);
-            result = importService.importTickets(operationId, upload.request(), upload.bytes());
+            result = importWithRetry(operationId, upload);
         } catch (RuntimeException exception) {
             String message = exception instanceof TicketImportException
                     || exception instanceof ImportFileStorageException
                     ? exception.getMessage() : "Import failed due to a server error";
+            if (SerializationFailure.matches(exception)) {
+                message = "Import rolled back due to a serialization conflict";
+            }
             try {
                 if (historyService.fail(operationId, message)) {
                     importRecovery.cleanup(operationId);
@@ -102,6 +106,18 @@ public class TicketImportResource {
         result.createdPersonIds().forEach(id -> updateNotifier.notify("person", "created", id));
         result.ticketIds().forEach(id -> updateNotifier.notify("ticket", "created", id));
         return new TicketImportResponse(operationId, result.ticketIds().size());
+    }
+
+    private ImportResult importWithRetry(long operationId, ParsedUpload upload) {
+        try {
+            return importService.importTickets(operationId, upload.request(), upload.bytes());
+        } catch (RuntimeException exception) {
+            if (!SerializationFailure.matches(exception)) {
+                throw exception;
+            }
+            log.info(() -> "Retrying import after a serialization conflict: operationId=" + operationId);
+            return importService.importTickets(operationId, upload.request(), upload.bytes());
+        }
     }
 
     private String fileName(EntityPart file) {
