@@ -29,8 +29,9 @@ public class CacheStatisticsInterceptor {
             if (statistics.hits() + statistics.misses() > 0) {
                 Method method = context.getMethod();
                 String operation = method.getDeclaringClass().getSimpleName() + "." + method.getName();
-                LOG.log(Level.INFO, "L2 cache {0} hits={1} misses={2}",
-                        new Object[]{operation, statistics.hits(), statistics.misses()});
+                LOG.log(Level.INFO, "L2 cache {0} hits={1} misses={2} totalHits={3} totalMisses={4}",
+                        new Object[]{operation, statistics.hits(), statistics.misses(),
+                                CacheStatistics.totalHits(), CacheStatistics.totalMisses()});
             }
         }
     }
