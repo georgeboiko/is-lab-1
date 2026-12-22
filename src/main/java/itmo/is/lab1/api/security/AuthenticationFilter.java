@@ -47,7 +47,8 @@ public class AuthenticationFilter implements ContainerRequestFilter {
         }
 
         String path = requestContext.getUriInfo().getPath();
-        if (("admin".equals(path) || path.startsWith("admin/")) && user.role() != UserRole.ADMIN) {
+        if (("admin".equals(path) || path.startsWith("admin/"))
+                && authService.findCurrentRole(user.id(), user.username()).orElse(null) != UserRole.ADMIN) {
             log.warning(() -> "Administrator access denied: userId=" + user.id());
             requestContext.abortWith(Response.status(Response.Status.FORBIDDEN)
                     .type(MediaType.APPLICATION_JSON)
@@ -57,7 +58,7 @@ public class AuthenticationFilter implements ContainerRequestFilter {
         }
 
         SecurityContext original = requestContext.getSecurityContext();
-        UserPrincipal principal = new UserPrincipal(user.id(), user.username(), user.role());
+        UserPrincipal principal = new UserPrincipal(user.id(), user.username());
         requestContext.setSecurityContext(new SecurityContext() {
             @Override
             public UserPrincipal getUserPrincipal() {
@@ -66,7 +67,9 @@ public class AuthenticationFilter implements ContainerRequestFilter {
 
             @Override
             public boolean isUserInRole(String role) {
-                return principal.role().name().equals(role);
+                return authService.findCurrentRole(principal.id(), principal.name())
+                        .filter(currentRole -> currentRole.name().equals(role))
+                        .isPresent();
             }
 
             @Override

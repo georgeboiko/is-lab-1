@@ -5,6 +5,7 @@ import itmo.is.lab1.api.security.UserPrincipal;
 import itmo.is.lab1.dto.request.CredentialsRequest;
 import itmo.is.lab1.dto.response.AuthResponse;
 import itmo.is.lab1.dto.response.UserResponse;
+import itmo.is.lab1.model.UserRole;
 import itmo.is.lab1.service.AuthService;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -69,7 +70,9 @@ public class AuthResource {
     @Path("/me")
     public UserResponse me(@Context SecurityContext securityContext) {
         UserPrincipal principal = (UserPrincipal) securityContext.getUserPrincipal();
-        return new UserResponse(principal.id(), principal.name(), principal.role());
+        UserRole role = authService.findCurrentRole(principal.id(), principal.name())
+                .orElseThrow(() -> new SecurityException("Authenticated user was not found"));
+        return new UserResponse(principal.id(), principal.name(), role);
     }
 
     private AuthResponse toResponse(AuthService.LoginResult result) {

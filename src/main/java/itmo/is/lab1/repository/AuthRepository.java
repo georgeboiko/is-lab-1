@@ -1,14 +1,11 @@
 package itmo.is.lab1.repository;
 
-import itmo.is.lab1.model.AuthToken;
-import itmo.is.lab1.model.AuthenticatedUser;
 import itmo.is.lab1.model.UserAccount;
 import itmo.is.lab1.model.UserRole;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.CacheRetrieveMode;
 import jakarta.persistence.CacheStoreMode;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,10 +19,6 @@ public class AuthRepository extends JpaRepository {
     public void persist(UserAccount user) {
         entityManager().persist(user);
         entityManager().flush();
-    }
-
-    public void persist(AuthToken token) {
-        entityManager().persist(token);
     }
 
     public Optional<UserAccount> findUserByUsername(String username) {
@@ -57,33 +50,5 @@ public class AuthRepository extends JpaRepository {
                         "SELECT COUNT(u) FROM UserAccount u WHERE u.role = :role", Long.class)
                 .setParameter("role", UserRole.ADMIN)
                 .getSingleResult();
-    }
-
-    public Optional<AuthenticatedUser> findValidTokenOwner(String tokenHash, OffsetDateTime now) {
-        return entityManager().createQuery("""
-                        SELECT NEW itmo.is.lab1.model.AuthenticatedUser(u.id, u.username, u.role)
-                        FROM AuthToken t
-                        JOIN t.user u
-                        WHERE t.tokenHash = :tokenHash
-                          AND t.expiresAt > :now
-                        """, AuthenticatedUser.class)
-                .setParameter("tokenHash", tokenHash)
-                .setParameter("now", now)
-                .getResultStream()
-                .findFirst();
-    }
-
-    public void deleteToken(String tokenHash) {
-        entityManager().createQuery(
-                        "DELETE FROM AuthToken t WHERE t.tokenHash = :tokenHash")
-                .setParameter("tokenHash", tokenHash)
-                .executeUpdate();
-    }
-
-    public void deleteExpiredTokens(OffsetDateTime now) {
-        entityManager().createQuery(
-                        "DELETE FROM AuthToken t WHERE t.expiresAt <= :now")
-                .setParameter("now", now)
-                .executeUpdate();
     }
 }

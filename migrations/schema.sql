@@ -13,16 +13,6 @@ CREATE TABLE IF NOT EXISTS app_users (
     CONSTRAINT app_users_role_valid CHECK (role IN ('USER', 'ADMIN'))
 );
 
-CREATE TABLE IF NOT EXISTS auth_tokens (
-    token_hash VARCHAR(64) PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT auth_tokens_user_fk FOREIGN KEY (user_id)
-        REFERENCES app_users (id) ON DELETE CASCADE
-);
-
 CREATE TABLE IF NOT EXISTS import_operations (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL,

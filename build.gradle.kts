@@ -23,6 +23,7 @@ dependencies {
         exclude(group = "jakarta.transaction", module = "jakarta.transaction-api")
     }
     implementation("org.mindrot:jbcrypt:0.4")
+    implementation("com.nimbusds:nimbus-jose-jwt:10.9.1")
     implementation(platform("software.amazon.awssdk:bom:2.42.37"))
     implementation("software.amazon.awssdk:s3") {
         exclude(group = "software.amazon.awssdk", module = "apache-client")
